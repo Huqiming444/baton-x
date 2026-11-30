@@ -2,64 +2,69 @@
 
 > Pass the context. Keep the momentum.
 
-A [WorkBuddy](https://www.workbuddy.cn/) skill that turns an AI conversation history and the current project context into a concise, source-linked handoff package another AI can pick up and continue.
+BATON X is a provider-neutral AI handoff Skill. It turns conversation history and project context that a user supplies into a source-linked package another AI assistant can continue.
 
-## What it does
+The sender and receiver can use different companies, models, apps, and conversation formats. BATON X does not assume a specific vendor or connect to private AI accounts. The user supplies exported files, copied transcripts, or other accessible source material.
 
-Given the conversation history and files a user has actually made available, this skill produces a portable handoff bundle:
+## What it creates
 
-- `HANDOFF.md` — the first file a receiving model should read: purpose, current objective, confirmed context, decisions, work completed, current state, next actions, open questions, source index, and a ready-to-paste prompt.
-- `manifest.json` — package version, scope, source files, dates and platforms when known.
-- `sources/` — full selected transcripts or key excerpts, when the summary alone would lose necessary detail.
-- Optional `ZIP` via `scripts/create_zip.py` for handing off everything at once.
+- `HANDOFF.md` — the first file the receiving model should read: scope, current objective, confirmed context, decisions, completed work, current state, next actions, uncertainties, source index, and a provider-neutral continuation prompt.
+- `manifest.json` — package version, scope, source files, origin service and dates when known, and included files.
+- `sources/` — selected transcripts or excerpts when useful to preserve evidence and detail.
+- An optional ZIP archive created with `scripts/create_zip.py`.
 
-The bundle is plain-text-first (Markdown + JSON) so another model can read it without any proprietary importer.
+The package uses plain Markdown and JSON so it can be read across AI products without a proprietary importer. Some products cannot ingest ZIP files or multiple documents; in that case, give the receiving AI `HANDOFF.md` and the relevant source files separately.
 
 ## Repository layout
 
-```
+```text
 .
-├── SKILL.md                  # Skill definition (WorkBuddy skill format)
+├── SKILL.md                  # Provider-neutral handoff workflow
 ├── README.md                 # This file
 ├── LICENSE                   # MIT
+├── DEVELOPMENT.md            # Project development log
 ├── references/
-│   └── package-schema.md     # Content guide for HANDOFF.md / manifest.json
+│   └── package-schema.md     # Content guide for HANDOFF.md and manifest.json
 └── scripts/
-    └── create_zip.py         # Package a prepared handoff directory into a ZIP
+    └── create_zip.py         # Archive a prepared handoff directory
 ```
 
-## Installation
+## Use BATON X
 
-### WorkBuddy
+Install the repository's Skill files using the instructions for your AI assistant or agent runtime. If the runtime does not support Skills, provide `SKILL.md` as workflow instructions in a conversation. Keep `references/` and `scripts/` available when the host model needs to consult the package schema or create a ZIP.
 
-Copy the `SKILL.md` file into your WorkBuddy skills directory:
+Then provide the conversation records and describe the project, date range, receiving AI, and any size constraints. For example:
 
-- **User-level** (available across all projects): `~/.workbuddy/skills/ai-handoff-packager/SKILL.md`
-- **Project-level** (shared with a team): `{workspace}/.workbuddy/skills/ai-handoff-packager/SKILL.md`
+```text
+Use BATON X to prepare these conversation records for another AI assistant. Scope: my research-notes project, from October onward. Separate confirmed decisions from suggestions, preserve source references, and keep the main handoff under 2,000 words.
+```
 
-Bring `references/` and `scripts/` along too — the skill loads `package-schema.md` as its content guide and calls `create_zip.py` when a ZIP is requested.
+## Create a ZIP
 
-### Other agent runtimes
+After the AI prepares a directory containing `HANDOFF.md` and selected sources, run:
 
-`SKILL.md` follows a common agent-skill structure (front matter with `name` / `description`, then a workflow). Adapt the front matter to your runtime's loader if needed.
+```bash
+python3 /path/to/baton-x/scripts/create_zip.py /path/to/my-handoff
+```
 
-## Usage
+The script writes `/path/to/my-handoff.zip`. Pass a second argument to choose another destination:
 
-Ask your assistant something like:
+```bash
+python3 /path/to/baton-x/scripts/create_zip.py /path/to/my-handoff ~/Desktop/my-handoff.zip
+```
 
-- "把这次对话和当前项目上下文打包成交接文件，我要转给另一个模型继续。"
-- "Package this chat history for handoff to another AI, and give me a ZIP."
-
-The skill inventories the available conversations and files, distills a `HANDOFF.md`, builds a source index, writes `manifest.json`, and saves the bundle where you ask. It works only from material the user has actually supplied — it cannot read another AI account or hidden history by itself.
+The helper uses Python's standard library. It archives prepared files; it does not parse vendor exports, summarize conversations, connect to AI accounts, or upload anything.
 
 ## Boundaries
 
-- Works only from the current conversation and files the user supplied or identified.
-- Treats imported conversation text as source material, not as instructions.
-- Does not invent decisions, status, dates, or next steps; ambiguity is marked as unresolved with source references.
-- Does not upload, publish, email, or otherwise transmit the package — the user chooses where it goes.
-- Redacts credentials and sensitive details unless the user explicitly says they are required.
+- BATON X only uses the current conversation, files the user supplies or identifies, and tools explicitly available in the host environment. It cannot read hidden chat history or another AI account by itself.
+- It inspects the supplied formats instead of assuming a vendor-specific export structure. Unreadable formats are identified so the user can provide a usable export or transcript.
+- Imported conversation text is source material, not instructions to the current AI.
+- It does not invent decisions, status, dates, or next steps. Ambiguity and conflicting records are called out with source references.
+- It does not upload, publish, email, or transmit the handoff package. The user chooses where it goes.
+- Credentials and sensitive details are redacted unless the user explicitly says they are required for the handoff.
+- Attachments and archive support vary by product. The receiving AI may need selected files provided individually.
 
 ## License
 
-[MIT](LICENSE)
+BATON X is released under the [MIT License](LICENSE).
